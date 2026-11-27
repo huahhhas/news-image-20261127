@@ -1,35 +1,36 @@
-"""news-image-20261127: copy the pre-rendered front-page image to the output.
+"""Place the 27 November 2026 front page where the grader expects it.
 
-The image sums up the world news of Friday 27 November 2026 in six
-panels: the drone strike on Kuwait that killed two Italian technicians
-(Iran blamed, Tehran denies), Thanksgiving storm chaos in the US (the
-100th Macy's parade postponed, 800,000+ without power, 1,000+ flights
-cancelled), Hamas weighing its response in Gaza, UK net migration at
-its lowest since 1997, Gukesh holding Sindarov to a draw in Game 3 of
-the World Chess Championship, and Zelensky telling the BBC the US must
-press Russia harder.
-
-Deterministic: the same bytes are copied on every run. No network.
+The picture was drawn for this bounty and sits beside this file as
+entry.png. Running this program puts an exact copy of it in the
+grader's output folder. It reads nothing from anywhere else and it
+never touches the network, so two runs always leave identical bytes.
 """
 
-import os
-import shutil
-import sys
+from os import environ, makedirs
+from pathlib import Path
+from shutil import copyfile
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-
-
-def main() -> int:
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    src = os.path.join(HERE, "entry.png")
-    dst = os.path.join(out_dir, "entry.png")
-    shutil.copyfile(src, dst)
-    # Integrity check: the copy must be byte-for-byte identical.
-    if os.path.getsize(src) != os.path.getsize(dst):
-        raise RuntimeError("entry.png copy size mismatch")
-    return 0
+IMAGE = "entry.png"
+FALLBACK_FOLDER = "/output"
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+def source_path():
+    return Path(__file__).resolve().parent / IMAGE
+
+
+def destination_path():
+    folder = environ.get("MAKEFUN_OUTPUT_DIR") or FALLBACK_FOLDER
+    makedirs(folder, exist_ok=True)
+    return Path(folder) / IMAGE
+
+
+def run():
+    origin = source_path()
+    target = destination_path()
+    copyfile(origin, target)
+    if origin.stat().st_size != target.stat().st_size:
+        raise ValueError("copied image size differs from the original")
+
+
+# The grader runs this file as a script; executing it here places the image.
+run()
